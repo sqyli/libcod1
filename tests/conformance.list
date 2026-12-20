@@ -1,0 +1,78 @@
+# Conformance cases: our engine against the originals. One per line: "tags | command" (run by
+# tests/run.sh: `make conformance` runs them all, `make conformance ONLY=hud,menu` the cases with
+# any of those tags, `make quick` the "quick" ones: one per area, ~5 min). Tags: core, net, render,
+# entity, hud, menu, view, anim, sound, fx, quick, and each script's short name.
+core,quick,conformance      | tests/conformance.sh
+core,quick,core_edge        | tests/core_edge.sh # tokenizer and cvar edge cases, writeconfig, against the original
+net,quick,net_live          | tests/net_live.sh
+net,demo,demo_check         | tests/demo_check.sh # record/playback/timedemo, byte-compatible with the original both ways
+net,drop                    | MAX_RMSE=0.05 tests/drop_compare.sh # kicked (rcon clientkick): the error popup over the main menu
+net,dlscreen                | MAX_RMSE=0.05 tests/dlscreen_compare.sh # the connect screen while downloading (rate 5000, a 20 MB pak)
+net,download                | tests/download_check.sh # pure server (sv_pure 1): cp accepted; a custom pak downloaded, then in the game
+net,download                | WWW=1 tests/download_check.sh # the same over HTTP (sv_wwwBaseURL, a local HTTP server)
+net,download                | WWW=404 tests/download_check.sh # HTTP fails: over UDP
+fx,mounted                  | MOUNT=1 ORIG=1 tests/fx_check.sh mp_carentan 1732 1853 -20 229 # firing carentan's MG42: its flash, marks under it
+render,quick                | MAX_RMSE=0.03 tests/render_compare.sh mp_harbor -7336 -7928 120 0
+render                      | MAX_RMSE=0.03 tests/render_compare.sh mp_hurtgen 6192 600 176 180
+render                      | MAX_RMSE=0.03 tests/render_compare.sh mp_hurtgen 6192 600 176 0 # static models: LODs by distance, the forest
+render                      | MAX_RMSE=0.03 tests/render_compare.sh mp_depot -2682 -2208 51 90 # occluders: what they hide stays hidden, nothing else
+render,lightvis             | tests/lightvis_check.sh mp_brecourt
+entity,quick                | MAX_RMSE=0.03 tests/entity_compare.sh mp_harbor sd -9690 -8003 40 0
+entity                      | MAX_RMSE=0.04 tests/entity_compare.sh mp_harbor dm -9690 -8003 40 0
+entity                      | MAX_RMSE=0.08 tests/entity_compare.sh mp_harbor sd -10700 -7440 60 180
+entity                      | DROP=kar98k_mp MAX_RMSE=0.08 tests/entity_compare.sh mp_harbor dm 0 0 30
+entity                      | STAND=kar98k_mp STAND_CMDS="wait 100; gocrouch; wait 60; +leanleft; setangles 10 20" MAX_RMSE=0.12 tests/entity_compare.sh mp_harbor dm 120 0 10
+hud,entity                  | HUD=1 VIEW=1 MAX_RMSE=0.12 tests/entity_compare.sh mp_harbor dm -10700 -7440 60 180
+hud,entity                  | HUD=1 VIEW=1 WEAPON=kar98k_sniper_mp WEAPON_KEY=4 ADS=1 MAX_RMSE=0.06 tests/entity_compare.sh mp_harbor dm -10700 -7440 60 180 # the sight overlay (idle sway moves it a little)
+view,entity                 | VIEW=1 ORIG_ARGS="+set cg_thirdPerson 1" OURS_ARGS="+set cg_thirdPerson 1" MAX_RMSE=0.06 tests/entity_compare.sh mp_harbor dm -10700 -7440 60 180 # our own body in third person
+view,killcam                | MAX_RMSE=0.12 tests/killcam_compare.sh # the killcam: the killer's view, gun and HUD, the script's bars, our body with headiconYouInKillCam
+entity                      | SERVER_ARGS="+set scr_drawfriend 1" STAND=kar98k_mp MAX_RMSE=0.06 tests/entity_compare.sh mp_harbor tdm 120 0 10 # the team head icon
+view,mounted                | MAX_RMSE=0.03 tests/mounted_compare.sh # on carentan's MG42: the gun, the eye on tag_player, fov 55, its crosshair
+view,mounted                | TURN=1 MAX_RMSE=0.03 tests/mounted_compare.sh # turned to its arc: the view along the gun
+hud,entity                  | SCORES=1 HUD=1 VIEW=1 MAX_RMSE=0.08 tests/entity_compare.sh mp_harbor dm -10700 -7440 60 180
+hud,entity                  | MSG=1 HUD=1 VIEW=1 MAX_RMSE=0.12 tests/entity_compare.sh mp_harbor dm -10700 -7440 60 180
+hud,entity                  | STAND=kar98k_mp HUD=1 VIEW=1 MAX_RMSE=0.12 tests/entity_compare.sh mp_harbor sd 200 0 40 # compass: objective pointers, friend
+menu,entity                 | MENU=1 HUD=1 MAX_RMSE=0.06 tests/entity_compare.sh mp_harbor dm -10700 -7440 60 180 # the team menu
+menu,entity                 | MENU=1 MENU_KEYS=2 HUD=1 MAX_RMSE=0.06 tests/entity_compare.sh mp_harbor dm -10700 -7440 60 180 # German: the weapon menu
+menu,entity                 | MENU=1 MENU_CLICK=140,82 HUD=1 MAX_RMSE=0.03 tests/entity_compare.sh mp_harbor dm -10700 -7440 60 180 # its Main Menu tab
+menu,entity                 | MENU=1 MENU_CLICK="140,82;400,287" HUD=1 MAX_RMSE=0.05 tests/entity_compare.sh mp_harbor dm -10700 -7440 60 180 # Options: binds, yes/no, slider
+menu,entity                 | MENU=1 MENU_CLICK="140,82;400,257" HUD=1 MAX_RMSE=0.06 tests/entity_compare.sh mp_harbor dm -10700 -7440 60 180 # Multiplayer Options: multi, edit field
+menu,entity                 | MENU=1 MENU_CLICK="140,82;400,287;300,121" HUD=1 MAX_RMSE=0.07 tests/entity_compare.sh mp_harbor dm -10700 -7440 60 180 # a bind waiting for its key
+hud,entity                  | HUD=1 MAX_RMSE=0.07 tests/entity_compare.sh mp_harbor dm -10700 -7440 60 180 # spectator texts
+menu,browser                | MAX_RMSE=0.11 tests/browser_compare.sh # the server browser: a favorite, refreshed
+menu,browser                | NAME=graphics CLICK="400,287;410,266" MAX_RMSE=0.05 tests/browser_compare.sh # the graphics tab (picmip from the first-start autoconfigure)
+menu,browser                | NAME=sound CLICK="400,287;410,281" MAX_RMSE=0.05 tests/browser_compare.sh
+menu,browser                | NAME=performance CLICK="400,287;410,296" MAX_RMSE=0.05 tests/browser_compare.sh
+menu,browser                | NAME=serverinfo MORE="100,152;440,460" MAX_RMSE=0.1 tests/browser_compare.sh # the server status popup
+menu,browser                | NAME=createserver CLICK="400,227" MAX_RMSE=0.05 tests/browser_compare.sh # maps, levelshot, game type
+menu,browser                | NAME=source CLICK="400,197;140,60" MAX_RMSE=0.1 tests/browser_compare.sh # Source cycles (an ownerdraw item), Add To Favorites shown
+menu,browser                | NAME=joinempty CLICK="400,197;140,60;556,460" MAX_RMSE=0.05 tests/browser_compare.sh # Join Server with none selected: the main menu again
+menu,entity                 | MENU=1 MENU_CLICK="498,80;192,179" HUD=1 MAX_RMSE=0.05 tests/entity_compare.sh mp_harbor dm -10700 -7440 60 180 # callvote: Change Map (maps, levelshot)
+anim,animtree               | tests/animtree_check.sh
+sound,quick                 | tests/sound_check.sh # our sound: menu music and clicks, a game's ambient, steps and shots (recorded, not played)
+sound,voice                 | tests/voice_check.sh # voice chats (a test .voice list): vsay / vsay_team lines as the original client's
+fx,sun                      | LOOKUP=15 SUN=1 ORIG=1 tests/fx_check.sh mp_dawnville -428 -18194 600 45 # the sun (scripts/mp_dawnville.sun): flare, glare, blind against the original (build/fx/mp_dawnville-side-fire.png)
+fx,trail                    | LOOKUP=10 TRAIL=1 ORIG=1 tests/fx_check.sh mp_depot -2884 -268 10 45 # a rocket trail (a bolted emitter): both clients (build/fx/mp_depot-side-trail.png)
+fx                          | ORIG=1 tests/fx_check.sh mp_harbor -10008 -8696 224 150 # effects: an MP44 burst at a brick wall, both clients (build/fx/*-side-*.png)
+server                      | tests/world_check.sh mp_harbor mp_hurtgen
+server                      | INIT=1 tests/world_check.sh mp_harbor mp_ship # after the game's init: its entities spawned, linked, traced (rig)
+server                      | tests/sv_check.sh # our client on our server (rig): connect, gamestate, menus, snapshots
+server                      | tests/reconnect.sh # our client leaves one server for another: a gamestate from the second
+server                      | tests/sv_hardening.sh # our server: rate limits on getinfo/rcon, names and chat without control bytes
+server                      | tests/oob_compare.sh # getinfo/getstatus answers: ours against the original's (one bot on each)
+server                      | tests/sv_killcam.sh # the killcam archive: the victim's snapshot in the killcam, ours against the original's
+server                      | tests/sv_testclients.sh # test clients: following one, every snapshot the same as on the original (fixed seeds, gdb)
+server,private              | SV_SETS="+set sv_privateClients 2 +set sv_privatePassword x" tests/sv_testclients.sh # private slots: the spectator in slot 2, the bots after it, every snapshot the same
+server                      | PROBE_GSC=tests/probe_scr.gsc tests/sv_testclients.sh # the same with script movers, a model linked to a player's tag, placespawnpoint, setnormalhealth, obituary (tests/probe_scr.gsc)
+server                      | PROBE_GSC=tests/probe_gsc.gsc tests/sv_testclients.sh # GSC semantics on both servers (argument order, assignments, waittill/notify, switch errors, float compare and format, operators): the probe lines in games_mp.log the same
+server                      | MAP=mp_carentan PROBE_GSC=tests/probe_turret.gsc tests/sv_testclients.sh # a test client on an MG42 (useby), the view swept past the arcs: the aim, the user placed by the turret anims, shots; every snapshot the same
+server                      | MIN_SNAPS=150 MAP=mp_carentan PROBE_ALLOW=bombzone PROBE_GSC=tests/probe_lookat.gsc tests/sv_testclients.sh # trigger_lookat (S&D's bomb trigger kept in dm): isLookingAt, the trigger's notifies, every snapshot while followed
+server                      | tests/sv_mapchange.sh # a map change with a client: kept, the new gamestate the same as the original's; map to the same map restarts
+server                      | tests/sv_shutdown.sh # killserver with a client on each server: the same lines on the clients, the same (no) answers after
+server                      | ERROR=1 tests/sv_shutdown.sh # a Com_Error (a script runtime error, developer 1): the map dropped as the original, the clients not told, the same error lines
+server                      | tests/sv_pure.sh # sv_pure 1: the pak lists as the original's, a download byte for byte, wrong cp / vdr dropped, a missing file refused
+server                      | tests/sv_heartbeat.sh # dedicated 2: heartbeats to the masters at the start, a join, the last leave, the command (always port 20510)
+server                      | tests/sv_orig.sh # the original client on our server (rig): menus, spawn, view, disconnect
+server                      | tests/sv_ccmds.sh # the operator commands on our dedicated server (build/libcod1_ded) against the original's: status, serverinfo, systeminfo, dumpuser, kick/clientkick/ban errors, say, map_rotate (sv_mapRotation), clientkick
+server,give                 | tests/sv_give.sh # the give cheat on both servers: a weapon not owned (registered or not) not picked up, give all, give ammo dropping the map with the same ERROR
+server                      | tests/scr_errors.sh # GSC compile errors (#include: none in CoD 1, an unknown function, a missing semicolon), developer 0 and 1: the same text as the original dedicated server

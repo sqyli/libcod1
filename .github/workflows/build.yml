@@ -1,0 +1,54 @@
+# The release builds: Linux x64 (make linux: podman, AlmaLinux 8, glibc 2.28+) and Windows x64
+# (make win: MinGW, static SDL3). Artifacts on every push; a GitHub release for a v* tag.
+name: build
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y glslc
+      - run: make linux
+      - run: |
+          mkdir -p dist/libcod1 && cp build/linux/libcod1 build/linux/libcod1_ded README.md LICENSE dist/libcod1/
+          tar -C dist -czf libcod1-linux-x64.tar.gz libcod1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libcod1-linux-x64
+          path: libcod1-linux-x64.tar.gz
+
+  windows:
+    runs-on: ubuntu-24.04
+    container: registry.fedoraproject.org/fedora:latest
+    steps:
+      - run: dnf -y install make curl tar gzip zip glslc mingw64-gcc mingw64-zlib-static mingw64-SDL3-static
+      - uses: actions/checkout@v4
+      - run: make win
+      - run: |
+          mkdir -p dist/libcod1 && cp build/win/libcod1.exe build/win/libcod1_ded.exe README.md LICENSE dist/libcod1/
+          cd dist && zip -r ../libcod1-windows-x64.zip libcod1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libcod1-windows-x64
+          path: libcod1-windows-x64.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" libcod1-linux-x64.tar.gz libcod1-windows-x64.zip --repo "$GITHUB_REPOSITORY" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
