@@ -15,6 +15,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y glslc
+      # the build image (AlmaLinux 8 + a static SDL3 compiled in) is rebuilt only when its file changes
+      - uses: actions/cache@v4
+        with:
+          path: ~/linux-build.tar
+          key: linux-build-${{ hashFiles('tools/linux-build.Containerfile') }}
+      - run: |
+          if [ -f ~/linux-build.tar ]; then podman load -i ~/linux-build.tar
+          else podman build -t libcod1-build -f tools/linux-build.Containerfile tools && podman save -o ~/linux-build.tar libcod1-build; fi
       - run: make linux
       - run: |
           mkdir -p dist/libcod1 && cp build/linux/libcod1 build/linux/libcod1_ded README.md LICENSE dist/libcod1/
