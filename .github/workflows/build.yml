@@ -13,10 +13,10 @@ jobs:
   linux:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y glslc
       # the build image (AlmaLinux 8 + a static SDL3 compiled in) is rebuilt only when its file changes
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/linux-build.tar
           key: linux-build-${{ hashFiles('tools/linux-build.Containerfile') }}
@@ -27,7 +27,7 @@ jobs:
       - run: |
           mkdir -p dist/libcod1 && cp build/linux/libcod1 build/linux/libcod1_ded README.md LICENSE dist/libcod1/
           tar -C dist -czf libcod1-linux-x64.tar.gz libcod1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: libcod1-linux-x64
           path: libcod1-linux-x64.tar.gz
@@ -37,12 +37,12 @@ jobs:
     container: registry.fedoraproject.org/fedora:latest
     steps:
       - run: dnf -y install make curl tar gzip zip glslc mingw64-gcc mingw64-zlib-static mingw64-SDL3-static
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: make win
       - run: |
           mkdir -p dist/libcod1 && cp build/win/libcod1.exe build/win/libcod1_ded.exe README.md LICENSE dist/libcod1/
           cd dist && zip -r ../libcod1-windows-x64.zip libcod1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: libcod1-windows-x64
           path: libcod1-windows-x64.zip
@@ -54,7 +54,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           merge-multiple: true
       - run: gh release create "$GITHUB_REF_NAME" libcod1-linux-x64.tar.gz libcod1-windows-x64.zip --repo "$GITHUB_REPOSITORY" --generate-notes

@@ -67,8 +67,9 @@ linux: $(ENGINE_SRC) $(ENGINE_DEPS) $(WIN_NET_SRC)
 	podman image exists $(LINUX_IMAGE) || podman build -t $(LINUX_IMAGE) -f tools/linux-build.Containerfile tools
 	@mkdir -p build/linux
 	podman run --rm -v "$(CURDIR)":/src:Z -w /src $(LINUX_IMAGE) sh -c '\
-		gcc $(ENGINE_CFLAGS) -I/opt/sdl/include -o build/linux/libcod1 $(ENGINE_SRC) $(WIN_NET_SRC) $(LINUX_LIBS) && \
-		gcc $(ENGINE_CFLAGS) -I/opt/sdl/include -DDEDICATED -o build/linux/libcod1_ded $(DED_SRC) $(WIN_NET_SRC) $(LINUX_LIBS)'
+		gcc -O2 -w -I/opt/sdl/include -I$(SDL_NET)/include -c -o build/linux/SDL_net.o $(WIN_NET_SRC) && \
+		gcc $(ENGINE_CFLAGS) -I/opt/sdl/include -o build/linux/libcod1 $(ENGINE_SRC) build/linux/SDL_net.o $(LINUX_LIBS) && \
+		gcc $(ENGINE_CFLAGS) -I/opt/sdl/include -DDEDICATED -o build/linux/libcod1_ded $(DED_SRC) build/linux/SDL_net.o $(LINUX_LIBS)'
 
 # test rig (STATUS "Next steps"): our engine built 32-bit with the PE loader, running the original
 # game DLL as the server's game logic until ours exists. SSE math: the DLL keeps x87 values across calls

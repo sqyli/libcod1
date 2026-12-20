@@ -356,16 +356,14 @@ void ClientUserinfoChanged(int n)
 		ClientCleanName(Info_ValueForKey(info, "name"), client->sess.netname, 32);
 	else {
 		ClientCleanName(Info_ValueForKey(info, "name"), client->sess.cs.name, 32);
-		strncpy(client->sess.netname, client->sess.cs.name, 31);
-		client->sess.netname[31] = 0;
+		SDL_strlcpy(client->sess.netname, client->sess.cs.name, sizeof(client->sess.netname));
 	}
 	client->sess.handicap = atoi(Info_ValueForKey(info, "handicap"));
 	if (client->sess.handicap < 1 || client->sess.handicap > 100)
 		client->sess.handicap = 100;
 	clientinfo_t *ci = &bg_clientinfo[n];
 	ci->client_num = n;
-	strncpy(ci->name, client->sess.cs.name, 31);
-	ci->name[31] = 0;
+	SDL_strlcpy(ci->name, client->sess.cs.name, sizeof(ci->name));
 	ci->team = client->sess.cs.team;
 }
 
